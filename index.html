@@ -480,68 +480,37 @@ function toggleTheme() {
 }
 
 
-function askAI() {
-    const question = document.getElementById("question")
-        .value.trim().toLowerCase();
 
-    const answerBox = document.getElementById("aiAnswer");
+async function askAI() {
+  const question = document.getElementById("question").value.trim();
+  const answerBox = document.getElementById("aiAnswer");
 
-    if (!question) {
-        answerBox.textContent = "Please enter a question.";
-        return;
-    }
+  if (!question) {
+    answerBox.textContent = "Please enter a question.";
+    return;
+  }
 
-    if (!window.MathSolver) {
-        answerBox.textContent = "Math engine not loaded. Refresh the page.";
-        return;
-    }
+  answerBox.textContent = "Connecting to NeuraCalc...";
 
-    try {
-        let match;
+  try {
+    const response = await fetch(
+      "https://neuracalc-ai.mrunknownmale1.workers.dev/",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ question: question })
+      }
+    );
 
-        // Percentage
-        match = question.match(
-            /([\d.]+)\s*%\s*of\s*([\d.]+)/
-        );
+    const data = await response.json();
 
-        if (match) {
-            const answer = MathSolver.percentage(
-                Number(match[1]), Number(match[2])
-            );
+    answerBox.textContent = data.answer || data.error || "No response received.";
 
-            answerBox.textContent =
-                match[1] + "% of " + match[2] + " = " + answer;
-            return;
-        }
-
-        // HCF
-        match = question.match(
-            /hcf\s+of\s+(\d+)\s+(?:and|,)\s+(\d+)/
-        );
-
-        if (match) {
-            answerBox.textContent = "HCF = " +
-                MathSolver.hcf(Number(match[1]), Number(match[2]));
-            return;
-        }
-
-        // LCM
-        match = question.match(
-            /lcm\s+of\s+(\d+)\s+(?:and|,)\s+(\d+)/
-        );
-
-        if (match) {
-            answerBox.textContent = "LCM = " +
-                MathSolver.lcm(Number(match[1]), Number(match[2]));
-            return;
-        }
-
-        answerBox.textContent =
-            "I couldn't recognise that question. Try percentage, HCF or LCM.";
-
-    } catch (error) {
-        answerBox.textContent = "Unable to solve this question.";
-    }
+  } catch (error) {
+    answerBox.textContent = "Connection failed. Please try again.";
+  }
 }
 
 document.addEventListener("keydown", event => {
