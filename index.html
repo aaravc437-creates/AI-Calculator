@@ -481,16 +481,18 @@ function toggleTheme() {
 
 
 
+
 async function askAI() {
   const question = document.getElementById("question").value.trim();
   const answerBox = document.getElementById("aiAnswer");
 
-  if (!question) {
-    answerBox.textContent = "Please enter a question.";
+  if (!question && !selectedPhoto) {
+    answerBox.textContent = "Enter a question or scan a photo.";
     return;
   }
 
-  answerBox.textContent = "Connecting to NeuraCalc...";
+  answerBox.style.whiteSpace = "pre-wrap";
+  answerBox.textContent = "NeuraCalc is reading and solving...";
 
   try {
     const response = await fetch(
@@ -500,18 +502,24 @@ async function askAI() {
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({ question: question })
+        body: JSON.stringify({
+          question: question,
+          image: selectedPhoto
+        })
       }
     );
 
     const data = await response.json();
 
-    answerBox.textContent = data.answer || data.error || "No response received.";
+    answerBox.textContent =
+      data.answer || data.error || "No response received.";
 
   } catch (error) {
-    answerBox.textContent = "Connection failed. Please try again.";
+    answerBox.textContent =
+      "Connection failed. Please try again.";
   }
 }
+
 
 document.addEventListener("keydown", event => {
     if (/^[0-9.+\-*/()]$/.test(event.key)) {
