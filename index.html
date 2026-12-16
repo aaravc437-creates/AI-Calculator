@@ -534,55 +534,233 @@ function toggleTheme() {
 
 
 async function askAI() {
-  const question = document.getElementById("question").value.trim();
-  const answerBox = document.getElementById("aiAnswer");
+    const questionBox = document.getElementById("question");
+    const answerBox = document.getElementById("aiAnswer");
 
-  if (!question && !selectedPhoto) {
-    answerBox.textContent = "Enter a question or scan a photo.";
-    return;
-  }
+    const q = questionBox.value.trim().toLowerCase()
+        .replace(/−/g, "-")
+        .replace(/²/g, "^2")
+        .replace(/\s+/g, "");
 
-  answerBox.style.whiteSpace = "pre-wrap";
-  answerBox.textContent = "NeuraCalc is reading and solving...";
-
-  try {
-    const response = await fetch(
-      "https://neuracalc-ai.mrunknownmale1.workers.dev/",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          question: question,
-          image: selectedPhoto
-        })
-      }
-    );
-
-    const data = await response.json();
-
-    answerBox.textContent =
-      data.answer || data.error || "No response received.";
-
-  } catch (error) {
-    answerBox.textContent =
-      "Connection failed. Please try again.";
-  }
-}
-
-
-document.addEventListener("keydown", event => {
-    if (/^[0-9.+\-*/()]$/.test(event.key)) {
-        add(event.key);
-    } else if (event.key === "Enter") {
-        calculate();
-    } else if (event.key === "Backspace") {
-        deleteLast();
-    } else if (event.key === "Escape") {
-        clearAll();
+    if (!q) {
+        answerBox.innerHTML = "Please enter a maths question.";
+        return;
     }
-});
+
+    const show = (lines) => {
+        answerBox.innerHTML = lines.join("<br>");
+    };
+
+    const gcd = (a, b) => {
+        a = Math.abs(a);
+        b = Math.abs(b);
+        while (b !== 0) {
+            [a, b] = [b, a % b];
+        }
+        return a;
+    };
+
+    const fmt = n => Number(n.toFixed(6)).toString();
+
+    // PERCENTAGE
+    let match = q.match(/(-?\d+(?:\.\d+)?)%of(-?\d+(?:\.\d+)?)/);
+
+    if (match) {
+        const p = Number(match[1]);
+        const n = Number(match[2]);
+        const result = p * n / 100;
+
+        return show([
+            "<b>Percentage Solution</b>",
+            "Formula = (Percentage × Number) / 100",
+            `= (${p} × ${n}) / 100`,
+            `= ${fmt(p * n)} / 100`,
+            `Answer = <b>${fmt(result)}</b>`
+        ]);
+    }
+
+    // HCF AND LCM
+    if (q.includes("hcf") || q.includes("gcd") ||
+        q.includes("lcm")) {
+
+        const nums = q.match(/\d+/g)?.map(Number) || [];
+
+        if (nums.length >= 2 && nums.every(n => n > 0)) {
+            let h = nums[0];
+
+            for (let i = 1; i < nums.length; i++) {
+                h = gcd(h, nums[i]);
+            }
+
+            let l = nums[0];
+
+            for (let i = 1; i < nums.length; i++) {
+                l = (l * nums[i]) / gcd(l, nums[i]);
+            }
+
+            return show([
+                "<b>HCF and LCM Solution</b>",
+                `Numbers = ${nums.join(", ")}`,
+                `HCF = ${h}`,
+                "Using HCF × LCM = Product (for two numbers only)",
+                nums.length === 2
+                    ? `LCM = (${nums[0]} × ${nums[1]}) / ${h} = ${l}`
+                    : `LCM calculated successively = ${l}`,
+                `HCF = <b>${h}</b>`,
+                `LCM = <b>${l}</b>`
+            ]);
+        }
+    }
+
+    // QUADRATIC AND LINEAR EQUATIONS
+    if (q.includes("=") && q.includes("x")) {
+        const sides = q.split("=");
+
+        if (sides.length === 2) {
+            const parsePoly = (s) => {
+                const terms = s.match(/[+-]?[^+-]+/g) || [];
+                let a = 0, b = 0, c = 0;
+
+                for (let term of terms) {
+                    if (term.includes("x")) {
+                        const power = term.includes("^2") ? 2 : 1;
+                        let coefficient = term.split("x")[0]
+                            .replace("*", "");
+
+                        if (coefficient === "" || coefficient === "+")
+                            coefficient = "1";
+                        if (coefficient === "-")
+                            coefficient = "-1";
+
+                        const value = Number(coefficient);
+
+                        if (!Number.isFinite(value)) return null;
+
+                        if (power === 2) a += value;
+                        else b += value;
+                    } else {
+                        const value = Number(term);
+                        if (!Number.isFinite(value)) return null;
+                        c += value;
+                    }
+                }
+
+                return { a, b, c };
+            };
+
+            const left = parsePoly(sides[0]);
+            const right = parsePoly(sides[1]);
+
+            if (left && right) {
+                const a = left.a - right.a;
+                const b = left.b - right.b;
+                const c = left.c - right.c;
+
+                if (a === 0 && b !== 0) {
+                    const x = -c / b;
+
+                    return show([
+                        "<b>Linear Equation Solution</b>",
+                        `${fmt(b)}x + (${fmt(c)}) = 0`,
+                        `${fmt(b)}x = ${fmt(-c)}`,
+                        `x = ${fmt(-c)} / ${fmt(b)}`,
+                        `Answer: <b>x = ${fmt(x)}</b>`
+                    ]);
+                }
+
+                if (a !== 0) {
+                    const D = b * b - 4 * a * c;
+
+                    const lines = [
+                        "<b>Quadratic Equation Solution</b>",
+                        `a = ${fmt(a)}, b = ${fmt(b)}, c = ${fmt(c)}`,
+                        "Standard form: ax² + bx + c = 0",
+                        "Discriminant D = b² - 4ac",
+                        `D = (${fmt(b)})² - 4 × ${fmt(a)} × ${fmt(c)}`,
+                        `D = ${fmt(D)}`
+                    ];
+
+                    if (D < 0) {
+                        lines.push("No real roots.");
+                    } else {
+                        const x1 = (-b + Math.sqrt(D)) / (2 * a);
+                        const x2 = (-b - Math.sqrt(D)) / (2 * a);
+
+                        lines.push(
+                            "Quadratic formula: x = (-b ± √D) / 2a",
+                            `x₁ = ${fmt(x1)}`,
+                            `x₂ = ${fmt(x2)}`,
+                            `Answer: <b>${fmt(x1)}, ${fmt(x2)}</b>`
+                        );
+                    }
+
+                    return show(lines);
+                }
+            }
+        }
+    }
+
+    // ARITHMETIC PROGRESSION
+    if (q.includes("ap")) {
+        const apPart = q.split("ap")[1];
+        const numbers = apPart.match(/-?\d+(?:\.\d+)?/g)
+            ?.map(Number) || [];
+
+        const nMatch = q.match(/(\d+)(?:st|nd|rd|th)?term/);
+
+        if (numbers.length >= 2 && nMatch) {
+            const a = numbers[0];
+            const d = numbers[1] - numbers[0];
+            const n = Number(nMatch[1]);
+            const an = a + (n - 1) * d;
+
+            return show([
+                "<b>Arithmetic Progression</b>",
+                `First term a = ${fmt(a)}`,
+                `Common difference d = ${fmt(d)}`,
+                `Number of terms n = ${n}`,
+                "Formula: aₙ = a + (n - 1)d",
+                `aₙ = ${fmt(a)} + (${n} - 1) × ${fmt(d)}`,
+                `Answer = <b>${fmt(an)}</b>`
+            ]);
+        }
+    }
+
+    // TRIGONOMETRY: STANDARD ANGLES
+    match = q.match(/(sin|cos|tan)(30|45|60|0|90)/);
+
+    if (match) {
+        const values = {
+            sin: {
+                0: "0", 30: "1/2",
+                45: "1/√2", 60: "√3/2", 90: "1"
+            },
+            cos: {
+                0: "1", 30: "√3/2",
+                45: "1/√2", 60: "1/2", 90: "0"
+            },
+            tan: {
+                0: "0", 30: "1/√3",
+                45: "1", 60: "√3", 90: "Undefined"
+            }
+        };
+
+        const fn = match[1];
+        const angle = match[2];
+
+        return show([
+            "<b>Trigonometry Solution</b>",
+            `Function = ${fn}`,
+            `Angle = ${angle}°`,
+            `${fn} ${angle}° = <b>${values[fn][angle]}</b>`
+        ]);
+    }
+
+    answerBox.innerHTML =
+        "This question format is not supported yet. " +
+        "Try a percentage, HCF/LCM, quadratic equation, " +
+        "linear equation, AP or standard-angle trigonometry question.";
+}
 
 let selectedPhoto = "";
 
