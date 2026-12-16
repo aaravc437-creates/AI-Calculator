@@ -479,8 +479,11 @@ function toggleTheme() {
     document.body.classList.toggle("light");
 }
 
+
 function askAI() {
-    const question = document.getElementById("question").value.trim();
+    const question = document.getElementById("question")
+        .value.trim().toLowerCase();
+
     const answerBox = document.getElementById("aiAnswer");
 
     if (!question) {
@@ -488,19 +491,57 @@ function askAI() {
         return;
     }
 
-    const match = question.match(
-        /what is\s+([\d.]+)\s*%\s+of\s+([\d.]+)/i
-    );
-
-    if (match) {
-        const answer = Number(match[1]) * Number(match[2]) / 100;
-        answerBox.textContent =
-            match[1] + "% of " + match[2] + " = " + answer;
+    if (!window.MathSolver) {
+        answerBox.textContent = "Math engine not loaded. Refresh the page.";
         return;
     }
 
-    answerBox.textContent =
-        "This is the basic assistant. Full AI-powered question understanding will be added through a secure AI connection in a later version.";
+    try {
+        let match;
+
+        // Percentage
+        match = question.match(
+            /([\d.]+)\s*%\s*of\s*([\d.]+)/
+        );
+
+        if (match) {
+            const answer = MathSolver.percentage(
+                Number(match[1]), Number(match[2])
+            );
+
+            answerBox.textContent =
+                match[1] + "% of " + match[2] + " = " + answer;
+            return;
+        }
+
+        // HCF
+        match = question.match(
+            /hcf\s+of\s+(\d+)\s+(?:and|,)\s+(\d+)/
+        );
+
+        if (match) {
+            answerBox.textContent = "HCF = " +
+                MathSolver.hcf(Number(match[1]), Number(match[2]));
+            return;
+        }
+
+        // LCM
+        match = question.match(
+            /lcm\s+of\s+(\d+)\s+(?:and|,)\s+(\d+)/
+        );
+
+        if (match) {
+            answerBox.textContent = "LCM = " +
+                MathSolver.lcm(Number(match[1]), Number(match[2]));
+            return;
+        }
+
+        answerBox.textContent =
+            "I couldn't recognise that question. Try percentage, HCF or LCM.";
+
+    } catch (error) {
+        answerBox.textContent = "Unable to solve this question.";
+    }
 }
 
 document.addEventListener("keydown", event => {
