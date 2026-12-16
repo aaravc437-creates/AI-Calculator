@@ -1,12 +1,520 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Calculator</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101322">
+<title>NeuraCalc - AI Calculator</title>
+
+<style>
+:root {
+    --bg:#101322;
+    --panel:#1b2033;
+    --btn:#252b40;
+    --text:#ffffff;
+    --muted:#9da5bd;
+    --accent:#896bff;
+    --special:#393153;
+}
+
+body.light {
+    --bg:#eef0fa;
+    --panel:#ffffff;
+    --btn:#e3e6f2;
+    --text:#17192b;
+    --muted:#697087;
+    --special:#e5ddff;
+}
+
+* {
+    box-sizing:border-box;
+    margin:0;
+    padding:0;
+}
+
+body {
+    background:var(--bg);
+    color:var(--text);
+    font-family:Arial,sans-serif;
+    min-height:100vh;
+    padding:18px;
+    transition:0.2s;
+}
+
+.app {
+    max-width:450px;
+    margin:auto;
+}
+
+header {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin:12px 0 25px;
+}
+
+h1 {
+    font-size:25px;
+}
+
+h1 span {
+    color:var(--accent);
+}
+
+.header-actions {
+    display:flex;
+    gap:8px;
+}
+
+.small-btn {
+    width:42px;
+    height:42px;
+    border:0;
+    border-radius:12px;
+    background:var(--panel);
+    color:var(--text);
+    font-size:19px;
+}
+
+.status {
+    color:#55d69e;
+    font-size:11px;
+    margin-bottom:12px;
+}
+
+.display {
+    background:var(--panel);
+    padding:24px 18px;
+    border-radius:20px;
+    text-align:right;
+    min-height:135px;
+    margin-bottom:18px;
+    overflow:hidden;
+}
+
+#expression {
+    color:var(--muted);
+    font-size:19px;
+    min-height:28px;
+    overflow-wrap:anywhere;
+}
+
+#result {
+    font-size:38px;
+    font-weight:bold;
+    margin-top:13px;
+    overflow-wrap:anywhere;
+}
+
+.scientific {
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:9px;
+    margin-bottom:12px;
+}
+
+.buttons {
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:10px;
+}
+
+button {
+    border:none;
+    border-radius:14px;
+    height:57px;
+    font-size:19px;
+    background:var(--btn);
+    color:var(--text);
+    cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+}
+
+button:active {
+    transform:scale(0.96);
+    opacity:0.8;
+}
+
+.scientific button {
+    height:43px;
+    font-size:14px;
+    background:var(--special);
+    color:var(--accent);
+}
+
+.operator {
+    background:var(--special);
+    color:var(--accent);
+}
+
+.special {
+    color:#ff8585;
+}
+
+.equal {
+    background:var(--accent);
+    color:white;
+}
+
+.zero {
+    grid-column:span 2;
+}
+
+.section {
+    background:var(--panel);
+    border-radius:18px;
+    padding:17px;
+    margin-top:20px;
+}
+
+.section h3 {
+    font-size:16px;
+    margin-bottom:12px;
+    color:var(--accent);
+}
+
+.ai-input {
+    width:100%;
+    background:var(--bg);
+    border:1px solid #55516e;
+    color:var(--text);
+    border-radius:11px;
+    padding:14px;
+    font-size:15px;
+    outline:none;
+}
+
+.ai-submit {
+    width:100%;
+    height:45px;
+    margin-top:10px;
+    background:var(--accent);
+    color:white;
+    font-size:15px;
+}
+
+#aiAnswer {
+    color:var(--muted);
+    font-size:14px;
+    line-height:1.6;
+    margin-top:12px;
+    overflow-wrap:anywhere;
+}
+
+.history-item {
+    padding:11px 0;
+    border-bottom:1px solid #55516e55;
+    color:var(--muted);
+    font-size:14px;
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+}
+
+.clear-history {
+    background:var(--special);
+    color:var(--accent);
+    height:36px;
+    padding:0 12px;
+    font-size:12px;
+    margin-top:10px;
+}
+
+footer {
+    text-align:center;
+    color:var(--muted);
+    font-size:11px;
+    margin:25px 0 10px;
+}
+</style>
 </head>
+
 <body>
-    <h1>AI Calculator</h1>
-    <p>Your intelligent calculator is coming soon.</p>
+
+<div class="app">
+
+<header>
+    <h1>Neura<span>Calc</span></h1>
+    <div class="header-actions">
+        <button class="small-btn" onclick="toggleTheme()">◐</button>
+        <button class="small-btn" onclick="clearAll()">C</button>
+    </div>
+</header>
+
+<div class="status">● CALCULATOR ONLINE</div>
+
+<div class="display">
+    <div id="expression">0</div>
+    <div id="result">0</div>
+</div>
+
+<div class="scientific">
+    <button onclick="scientific('sin')">sin</button>
+    <button onclick="scientific('cos')">cos</button>
+    <button onclick="scientific('tan')">tan</button>
+    <button onclick="scientific('sqrt')">√</button>
+    <button onclick="scientific('log')">log</button>
+    <button onclick="scientific('ln')">ln</button>
+    <button onclick="scientific('square')">x²</button>
+    <button onclick="scientific('pi')">π</button>
+</div>
+
+<div class="buttons">
+
+    <button class="special" onclick="clearAll()">AC</button>
+    <button class="special" onclick="deleteLast()">DEL</button>
+    <button class="operator" onclick="percentage()">%</button>
+    <button class="operator" onclick="add('/')">÷</button>
+
+    <button onclick="add('7')">7</button>
+    <button onclick="add('8')">8</button>
+    <button onclick="add('9')">9</button>
+    <button class="operator" onclick="add('*')">×</button>
+
+    <button onclick="add('4')">4</button>
+    <button onclick="add('5')">5</button>
+    <button onclick="add('6')">6</button>
+    <button class="operator" onclick="add('-')">−</button>
+
+    <button onclick="add('1')">1</button>
+    <button onclick="add('2')">2</button>
+    <button onclick="add('3')">3</button>
+    <button class="operator" onclick="add('+')">+</button>
+
+    <button class="zero" onclick="add('0')">0</button>
+    <button onclick="add('.')">.</button>
+    <button class="equal" onclick="calculate()">=</button>
+
+    <button onclick="add('(')">(</button>
+    <button onclick="add(')')">)</button>
+    <button onclick="add('**')">^</button>
+    <button onclick="add('Math.PI')">π</button>
+
+</div>
+
+<div class="section">
+    <h3>✦ AI Math Assistant</h3>
+
+    <input
+        class="ai-input"
+        id="question"
+        placeholder="Example: What is 25% of 800?"
+    >
+
+    <button class="ai-submit" onclick="askAI()">
+        Solve Question →
+    </button>
+
+    <div id="aiAnswer">
+        Your mathematical assistant is ready.
+    </div>
+</div>
+
+<div class="section">
+    <h3>Calculation History</h3>
+    <div id="history">
+        <p style="color:var(--muted);font-size:13px">
+            No calculations yet.
+        </p>
+    </div>
+    <button class="clear-history" onclick="clearHistory()">
+        Clear History
+    </button>
+</div>
+
+<footer>
+    NEURACALC • VERSION 1.0 • BUILT WITH JAVASCRIPT
+</footer>
+
+</div>
+
+<script>
+let expression = "";
+let history = [];
+
+const result = document.getElementById("result");
+const expressionBox = document.getElementById("expression");
+
+function update() {
+    expressionBox.textContent = expression || "0";
+}
+
+function add(value) {
+    expression += value;
+    update();
+}
+
+function clearAll() {
+    expression = "";
+    result.textContent = "0";
+    update();
+}
+
+function deleteLast() {
+    expression = expression.slice(0,-1);
+    update();
+}
+
+function safeCalculate(input) {
+    if (!/^[0-9+\-*/(). ]+$/.test(input)) {
+        throw new Error("Invalid expression");
+    }
+
+    const answer = Function(
+        '"use strict";return (' + input + ')'
+    )();
+
+    if (!Number.isFinite(answer)) {
+        throw new Error("Math error");
+    }
+
+    return answer;
+}
+
+function calculate() {
+    try {
+        if (!expression.trim()) return;
+
+        const answer = safeCalculate(expression);
+        const formatted = Number(answer.toPrecision(12));
+
+        result.textContent = formatted;
+
+        history.unshift({
+            expression: expression,
+            answer: formatted
+        });
+
+        history = history.slice(0,20);
+        renderHistory();
+
+    } catch {
+        result.textContent = "Error";
+    }
+}
+
+function percentage() {
+    expression += "/100";
+    update();
+}
+
+function scientific(type) {
+    if (!expression) return;
+
+    try {
+        const value = safeCalculate(expression);
+        let answer;
+
+        switch(type) {
+            case "sin":
+                answer = Math.sin(value*Math.PI/180);
+                break;
+            case "cos":
+                answer = Math.cos(value*Math.PI/180);
+                break;
+            case "tan":
+                answer = Math.tan(value*Math.PI/180);
+                break;
+            case "sqrt":
+                answer = Math.sqrt(value);
+                break;
+            case "log":
+                answer = Math.log10(value);
+                break;
+            case "ln":
+                answer = Math.log(value);
+                break;
+            case "square":
+                answer = value*value;
+                break;
+            case "pi":
+                expression += "*Math.PI";
+                update();
+                return;
+        }
+
+        if (!Number.isFinite(answer)) throw new Error();
+
+        expression = String(Number(answer.toPrecision(12)));
+        result.textContent = expression;
+        update();
+
+    } catch {
+        result.textContent = "Error";
+    }
+}
+
+function renderHistory() {
+    const box = document.getElementById("history");
+
+    if (!history.length) {
+        box.innerHTML = '<p style="color:var(--muted)">No calculations yet.</p>';
+        return;
+    }
+
+    box.innerHTML = "";
+
+    history.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "history-item";
+
+        const left = document.createElement("span");
+        left.textContent = item.expression;
+
+        const right = document.createElement("strong");
+        right.textContent = "= " + item.answer;
+
+        row.append(left,right);
+        box.appendChild(row);
+    });
+}
+
+function clearHistory() {
+    history = [];
+    renderHistory();
+}
+
+function toggleTheme() {
+    document.body.classList.toggle("light");
+}
+
+function askAI() {
+    const question = document.getElementById("question").value.trim();
+    const answerBox = document.getElementById("aiAnswer");
+
+    if (!question) {
+        answerBox.textContent = "Please enter a question.";
+        return;
+    }
+
+    const match = question.match(
+        /what is\s+([\d.]+)\s*%\s+of\s+([\d.]+)/i
+    );
+
+    if (match) {
+        const answer = Number(match[1]) * Number(match[2]) / 100;
+        answerBox.textContent =
+            match[1] + "% of " + match[2] + " = " + answer;
+        return;
+    }
+
+    answerBox.textContent =
+        "This is the basic assistant. Full AI-powered question understanding will be added through a secure AI connection in a later version.";
+}
+
+document.addEventListener("keydown", event => {
+    if (/^[0-9.+\-*/()]$/.test(event.key)) {
+        add(event.key);
+    } else if (event.key === "Enter") {
+        calculate();
+    } else if (event.key === "Backspace") {
+        deleteLast();
+    } else if (event.key === "Escape") {
+        clearAll();
+    }
+});
+</script>
+
 </body>
 </html>
