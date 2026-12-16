@@ -309,7 +309,33 @@ footer {
     <div id="aiAnswer">
         Your mathematical assistant is ready.
     </div>
-    
+  <div class="camera-section">
+
+    <button type="button"
+        onclick="document.getElementById('mathPhoto').click()">
+        📷 Scan a Maths Question
+    </button>
+
+    <input type="file"
+        id="mathPhoto"
+        accept="image/*"
+        capture="environment"
+        hidden
+    >
+
+    <img id="photoPreview"
+        alt="Question preview"
+        style="display:none;max-width:100%;max-height:250px;margin-top:12px;border-radius:12px;"
+    >
+
+    <button type="button"
+        id="removePhoto"
+        onclick="clearPhoto()"
+        style="display:none;">
+        Remove Photo
+    </button>
+
+</div>  
 </div>
 
 <div class="section">
